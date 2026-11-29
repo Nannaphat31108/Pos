@@ -1,4 +1,4 @@
-/* NexPOS — API client + offline storage (IndexedDB) + background sync */
+/* ขายคล่อง POS — API client + offline storage (IndexedDB) + background sync */
 const Store = (() => {
   const API = 'api/';
   let dbp = null;
@@ -6,7 +6,7 @@ const Store = (() => {
   function idb() {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
-      const r = indexedDB.open('nexpos', 1);
+      const r = indexedDB.open('khaiklong', 1);
       r.onupgradeneeded = () => {
         const d = r.result;
         d.createObjectStore('kv');
@@ -35,9 +35,9 @@ const Store = (() => {
 
   /* ---------- session ---------- */
   const ls = {
-    get: k => { try { return JSON.parse(localStorage.getItem('np_' + k)); } catch { return null; } },
-    set: (k, v) => localStorage.setItem('np_' + k, JSON.stringify(v)),
-    del: k => localStorage.removeItem('np_' + k),
+    get: k => { try { return JSON.parse(localStorage.getItem('kk_' + k)); } catch { return null; } },
+    set: (k, v) => localStorage.setItem('kk_' + k, JSON.stringify(v)),
+    del: k => localStorage.removeItem('kk_' + k),
   };
   function deviceUuid() {
     let u = ls.get('device_uuid');
@@ -161,7 +161,7 @@ const Store = (() => {
         return { sent: 0, error: e };
       } finally {
         setTimeout(() => { syncing = null; }, 0);
-        document.dispatchEvent(new CustomEvent('np:sync'));
+        document.dispatchEvent(new CustomEvent('kk:sync'));
       }
     })();
     return syncing;
