@@ -65,6 +65,14 @@ if ($cli) {
 }
 
 /* ---------- Web ---------- */
+// บน Render ดิสก์ไม่ถาวร: ห้ามติดตั้งแบบ SQLite ผ่านเว็บ (กันคนอื่นเข้ามาตั้งตัวเป็นเจ้าของก่อน และข้อมูลหายตอน restart)
+if (getenv('RENDER') && !getenv('DATABASE_URL')) {
+    http_response_code(503);
+    header('Content-Type: text/html; charset=utf-8');
+    exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ยังไม่ได้ตั้งค่าฐานข้อมูล</title>'
+        . '<div style="font-family:sans-serif;max-width:520px;margin:10vh auto;padding:16px"><h2>ยังไม่ได้ตั้งค่าฐานข้อมูล</h2>'
+        . '<p>ใน Render Dashboard เปิด service นี้ → <b>Environment</b> แล้วเพิ่ม <code>DATABASE_URL</code> (External Database URL ของ Postgres) และ <code>OWNER_PIN</code> จากนั้นกด Save, rebuild and deploy</p></div>');
+}
 $msg = '';
 if (is_installed($cfgFile)) { header('Location: ./'); exit; }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
