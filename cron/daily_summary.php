@@ -1,6 +1,6 @@
 <?php
 // ส่งสรุปยอดขายประจำวันเข้า LINE — ตั้ง cron ให้รันทุกวันหลังปิดร้าน เช่น
-//   55 22 * * * php /path/to/nexpos/cron/daily_summary.php
+//   55 22 * * * php /path/to/khaiklong/cron/daily_summary.php
 // ใช้ --date=2026-11-28 เพื่อส่งย้อนหลัง
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }

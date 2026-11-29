@@ -8,7 +8,7 @@ function line_push(string $text, ?string $token = null, ?string $to = null): arr
     $to = $to ?? setting('line_to');
     if ($token === '' || $to === '') return ['ok' => false, 'message' => 'ยังไม่ได้ตั้งค่า LINE'];
 
-    $ch = curl_init('https://api.line.me/v2/bot/message/push');
+    $ch = curl_init(getenv('LINE_API_URL') ?: 'https://api.line.me/v2/bot/message/push');
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_RETURNTRANSFER => true,

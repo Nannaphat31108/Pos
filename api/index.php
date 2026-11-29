@@ -368,7 +368,7 @@ case 'settings/save':
 
 case 'line/test':
     require_role('owner');
-    json_out(line_push('✅ ทดสอบการแจ้งเตือนจาก NexPOS (' . setting('shop_name') . ')'));
+    json_out(line_push('✅ ทดสอบการแจ้งเตือนจาก ขายคล่อง POS (' . setting('shop_name') . ')'));
 
 case 'line/summary':
     require_role('manager');
@@ -506,6 +506,8 @@ case 'reports/summary':
     json_out([
         'totals' => row("SELECT COUNT(*) AS bills, COALESCE(SUM(total),0) AS total, COALESCE(SUM(vat_amount),0) AS vat, COALESCE(SUM(before_vat),0) AS before_vat,
             COALESCE(SUM(discount),0) AS discount, COALESCE(SUM(cash_amount),0) AS cash, COALESCE(SUM(transfer_amount),0) AS transfer FROM sales s WHERE $paid", $p),
+        'cost' => (float)val("SELECT COALESCE(SUM(i.qty * COALESCE(pr.cost,0)),0) FROM sale_items i JOIN sales s ON s.id = i.sale_id LEFT JOIN products pr ON pr.id = i.product_id WHERE $paid", $p),
+        'voided' => rows("SELECT s.id, s.uuid, s.doc_no, s.total, s.void_reason, s.voided_at, u.name AS void_by FROM sales s LEFT JOIN users u ON u.id = s.void_by WHERE s.status = 'void' AND s.created_at >= ? AND s.created_at < ? ORDER BY s.voided_at DESC LIMIT 50", $p),
         'voids' => row("SELECT COUNT(*) AS bills, COALESCE(SUM(total),0) AS total FROM sales s WHERE s.status = 'void' AND s.created_at >= ? AND s.created_at < ?", $p),
         'by_method' => rows("SELECT pay_method, COUNT(*) AS bills, SUM(total) AS total FROM sales s WHERE $paid GROUP BY pay_method", $p),
         'by_day' => rows("SELECT DATE(s.created_at) AS d, COUNT(*) AS bills, SUM(total) AS total FROM sales s WHERE $paid GROUP BY DATE(s.created_at) ORDER BY d", $p),
@@ -523,7 +525,9 @@ case 'export':
     $label = substr($from, 0, 10) . '_' . date('Y-m-d', strtotime($to . ' -1 day'));
     $type = $_GET['type'] ?? 'sales';
     audit($uid, 'export', 'report', $type, ['from' => $from, 'to' => $to]);
-    if ($type === 'sales') {
+    if (!in_array($type, ['all', 'sales', 'shifts', 'commission', 'stock'], true)) json_error('ไม่รู้จักประเภทรายงาน');
+    $sheets = [];
+    if ($type === 'sales' || $type === 'all') {
         $bills = [['วันที่', 'เวลา', 'เลขที่บิล', 'เลขใบกำกับเต็มรูป', 'ผู้ซื้อ', 'เลขผู้เสียภาษีผู้ซื้อ', 'มูลค่าก่อน VAT', 'VAT', 'ส่วนลด', 'ยอดรวม', 'ชำระโดย', 'เงินสด', 'โอน', 'ตรวจสลิป', 'แคชเชียร์', 'สถานะ', 'เหตุผลยกเลิก']];
         foreach (rows("SELECT s.*, u.name AS cashier FROM sales s LEFT JOIN users u ON u.id = s.user_id WHERE s.created_at >= ? AND s.created_at < ? ORDER BY s.created_at", [$from, $to]) as $s) {
             $b = $s['buyer'] ? json_decode($s['buyer'], true) : [];
@@ -541,30 +545,31 @@ case 'export':
             FROM sales WHERE status = 'paid' AND created_at >= ? AND created_at < ? GROUP BY DATE(created_at) ORDER BY d", [$from, $to]) as $r) {
             $vat[] = [date('d/m/Y', strtotime($r['d'])), $r['f'] . ' - ' . $r['l'], (int)$r['n'], (float)$r['bv'], (float)$r['v'], (float)$r['t']];
         }
-        xlsx_download("sales_$label.xlsx", [
+        $sheets['sales'] = [
             ['name' => 'บิลขาย', 'rows' => $bills, 'widths' => [11, 7, 16, 16, 20, 15, 14, 10, 10, 12, 12, 11, 11, 9, 14, 8, 24]],
             ['name' => 'รายการสินค้า', 'rows' => $items, 'widths' => [16, 16, 28, 8, 10, 12, 18, 10]],
-            ['name' => 'รายงานภาษีขาย', 'rows' => $vat, 'widths' => [11, 34, 10, 18, 14, 14]],
-        ]);
+            ['name' => 'ภาษีขายรายวัน', 'rows' => $vat, 'widths' => [11, 34, 10, 18, 14, 14]],
+        ];
     }
-    if ($type === 'shifts') {
+    if ($type === 'shifts' || $type === 'all') {
         $r = [['พนักงาน', 'เปิดกะ', 'ปิดกะ', 'เงินทอนตั้งต้น', 'ยอดขายเงินสด', 'เงินเข้า', 'เงินออก', 'เงินสดที่ควรมี', 'นับได้จริง', 'ขาด/เกิน', 'หมายเหตุ']];
         foreach (rows('SELECT id FROM shifts WHERE opened_at >= ? AND opened_at < ? ORDER BY opened_at', [$from, $to]) as $x) {
             $s = shift_summary((int)$x['id']);
             $r[] = [$s['user_name'], $s['opened_at'], $s['closed_at'] ?? 'ยังไม่ปิด', $s['opening_cash'], $s['cash_sales'], $s['cash_in'], $s['cash_out'], $s['expected_cash'], $s['counted_cash'] ?? '', $s['diff'] ?? '', $s['note'] ?? ''];
         }
-        xlsx_download("shifts_$label.xlsx", [['name' => 'กะการทำงาน', 'rows' => $r, 'widths' => [16, 18, 18, 12, 12, 10, 10, 14, 12, 10, 24]]]);
+        $sheets['shifts'] = [['name' => 'กะการทำงาน', 'rows' => $r, 'widths' => [16, 18, 18, 12, 12, 10, 10, 14, 12, 10, 24]]];
     }
-    if ($type === 'commission') {
+    if ($type === 'commission' || $type === 'all') {
         $r = [['พนักงาน', 'จำนวนรายการ', 'ยอดขายที่ให้บริการ', 'ค่าคอมมิชชั่น']];
         foreach (commission_rows($from, $to) as $c) $r[] = [$c['name'], (float)$c['items'], (float)$c['sales'], (float)$c['commission']];
-        xlsx_download("commission_$label.xlsx", [['name' => 'ค่าคอมพนักงาน', 'rows' => $r, 'widths' => [20, 12, 18, 14]]]);
+        $sheets['commission'] = [['name' => 'ค่าคอมพนักงาน', 'rows' => $r, 'widths' => [20, 12, 18, 14]]];
     }
-    if ($type === 'stock') {
+    if ($type === 'stock' || $type === 'all') {
         $r = [['สินค้า', 'บาร์โค้ด', 'คงเหลือ', 'จุดแจ้งเตือน', 'ต้นทุน/หน่วย', 'มูลค่าคงเหลือ']];
         foreach (rows('SELECT * FROM products WHERE active = 1 AND track_stock = 1 ORDER BY name') as $p) $r[] = [$p['name'], $p['barcode'] ?? '', (float)$p['stock'], (float)$p['low_stock'], (float)$p['cost'], money($p['stock'] * $p['cost'])];
-        xlsx_download('stock_' . date('Y-m-d') . '.xlsx', [['name' => 'สต็อก', 'rows' => $r, 'widths' => [28, 16, 10, 12, 12, 14]]]);
+        $sheets['stock'] = [['name' => 'สต็อกคงเหลือ', 'rows' => $r, 'widths' => [28, 16, 10, 12, 12, 14]]];
     }
+    xlsx_download(($type === 'all' ? 'report' : $type) . "_$label.xlsx", array_merge(...array_values($sheets)));
     json_error('ไม่รู้จักประเภทรายงาน');
 
 case 'audit':
@@ -720,6 +725,10 @@ function save_sale(array $s, array $user): array
     if (!empty($s['slip_ref'])) q('UPDATE slip_checks SET sale_uuid = ? WHERE trans_ref = ?', [$uuid, $s['slip_ref']]);
     if (!empty($s['seq'])) q('UPDATE devices SET last_seq = ?, last_seen = ? WHERE id = ? AND last_seq < ?', [(int)$s['seq'], now(), $user['device_id'], (int)$s['seq']]);
     if (!empty($s['offline'])) audit((int)$user['id'], 'offline_sale_synced', 'sale', $docNo, ['created_at' => $createdAt]);
+    // ตรวจว่าเครื่องลูกคำนวณยอด/VAT ตรงกับ server (server ใช้ค่าของตัวเองเสมอ)
+    if (isset($s['total']) && (abs(money($s['total']) - $t['total']) > 0.009 || abs(money($s['vat_amount'] ?? 0) - $t['vat_amount']) > 0.009)) {
+        audit((int)$user['id'], 'total_mismatch', 'sale', $docNo, ['client' => ['total' => $s['total'], 'vat' => $s['vat_amount'] ?? null], 'server' => $t]);
+    }
     db()->commit();
 
     if ($lowAlerts && setting('line_notify_low_stock') === '1') line_notify_safe("📦 สต็อกใกล้หมด\n" . implode("\n", $lowAlerts));
