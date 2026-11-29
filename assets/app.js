@@ -363,7 +363,9 @@ function renderProducts() {
   if (!box) return;
   cats.innerHTML = [['all', 'ทั้งหมด'], ...App.categories.map(c => [c.id, c.name])]
     .map(([id, n]) => `<button class="chip ${String(App.cat) === String(id) ? 'on' : ''}" data-c="${esc(id)}">${esc(n)}</button>`).join('');
-  $$('.chip', cats).forEach(b => b.onclick = () => { App.cat = b.dataset.c; renderProducts(); });
+  if (can('manager')) cats.insertAdjacentHTML('beforeend', `<button class="chip" id="addcat" title="จัดการหมวดหมู่">${icon('plus')} หมวด</button>`);
+  $$('.chip[data-c]', cats).forEach(b => b.onclick = () => { App.cat = b.dataset.c; renderProducts(); });
+  $('#addcat', cats)?.addEventListener('click', () => categoryModal(App.categories, () => { }));
   const list = filteredProducts();
   box.innerHTML = list.length ? list.map(p => {
     const track = +p.track_stock, st = +p.stock;

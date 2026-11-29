@@ -24,7 +24,7 @@ async function newPage(browser, opts = {}) {
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED/.test(m.text())) page.errors.push(m.text()); });
-  page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'ทดสอบเหตุผล' : undefined));
+  page.on('dialog', d => d.accept(d.type() === 'prompt' ? (page.promptAnswer || 'ทดสอบเหตุผล') : undefined));
   return { ctx, page };
 }
 async function login(page, user, pin) {
@@ -243,6 +243,31 @@ async function waitFor(fn, ms = 15000) { const t = Date.now(); while (Date.now()
   await dl.saveAs(xf);
   ok(fs.readFileSync(xf).slice(0, 2).toString() === 'PK' && dl.suggestedFilename().endsWith('.xlsx'), 'กดปุ่ม Export Excel ได้ไฟล์ .xlsx', dl.suggestedFilename());
   await M.page.screenshot({ path: path.join(OUT, 'reports.png'), fullPage: true });
+
+  console.log('[เพิ่มหมวดหมู่สินค้า]');
+  await M.page.click('#nav a[data-k=sell]');
+  await M.page.click('#addcat');
+  await M.page.fill('#cnf input[name=name]', 'ของหวาน');
+  await M.page.click('#cnf button');
+  await M.page.waitForSelector('#toast div:has-text("เพิ่มหมวด")');
+  await M.page.fill('#cnf input[name=name]', 'ของหวาน');
+  await M.page.click('#cnf button');
+  ok(await M.page.waitForSelector('#toast div:has-text("มีหมวด")', { timeout: 3000 }).then(() => true, () => false), 'ชื่อหมวดซ้ำ → แจ้งเตือน');
+  await M.page.click('.modal [data-close]');
+  ok(await M.page.waitForSelector('#cats .chip:has-text("ของหวาน")', { timeout: 5000 }).then(() => true, () => false), 'เพิ่มหมวดจากปุ่ม "+ หมวด" ในหน้าขาย → ขึ้นเป็นแท็บหมวดทันที');
+  await M.page.click('#nav a[data-k=products]');
+  await M.page.click('#pnew');
+  await M.page.fill('#pf input[name=name]', 'บิงซูสตรอว์เบอร์รี่');
+  await M.page.fill('#pf input[name=price]', '129');
+  M.page.promptAnswer = 'ไอศกรีม';
+  await M.page.selectOption('#pcatsel', '__new');
+  await M.page.waitForSelector('#pcatsel option:has-text("ไอศกรีม")', { state: 'attached' });
+  ok(await M.page.$eval('#pcatsel', s => s.selectedOptions[0].text) === 'ไอศกรีม', 'เพิ่มหมวดใหม่จากในฟอร์มสินค้า และเลือกให้อัตโนมัติ');
+  await M.page.click('#pf button.primary');
+  await M.page.waitForSelector('#toast div:has-text("บันทึกแล้ว")');
+  await M.page.click('#nav a[data-k=sell]');
+  await M.page.click('#cats .chip:has-text("ไอศกรีม")');
+  ok(await M.page.isVisible('.prod:has-text("บิงซูสตรอว์เบอร์รี่")'), 'กดแท็บหมวด "ไอศกรีม" ในหน้าขาย เห็นสินค้าใหม่');
 
   console.log('[แคชเชียร์ไม่เห็นเมนูผู้จัดการ]');
   const navC = await p.$$eval('#nav a', a => a.map(x => x.dataset.k));

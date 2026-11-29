@@ -306,6 +306,18 @@ $mv = api('products/moves', null, $M['token'], ['id' => $np['id']])['j'];
 ok(count($mv) === 4 && (float)$mv[0]['qty'] === -1.0, 'ประวัติสต็อก 4 รายการ (ยกมา/รับ/เบิก/ปรับ −1)', array_column($mv, 'qty'));
 ok(in_array('price_change', array_column(api('audit', null, $O['token'])['j'], 'action')), 'เปลี่ยนราคาถูกบันทึกใน audit log');
 
+echo "[หมวดหมู่]\n";
+$r = api('categories/save', ['name' => 'ของหวาน'], $M['token']);
+$cats = $r['j']['categories'] ?? [];
+ok($r['code'] === 200 && $r['j']['id'] > 0 && end($cats)['name'] === 'ของหวาน', 'ผู้จัดการเพิ่มหมวดใหม่ได้ และต่อท้ายรายการ', $r['j']);
+ok(api('categories/save', ['name' => ' ของหวาน '], $M['token'])['code'] === 400, 'ชื่อหมวดซ้ำ → ปฏิเสธ');
+ok(api('categories/save', ['name' => 'x'], $C['token'])['code'] === 403, 'แคชเชียร์เพิ่มหมวดไม่ได้');
+$cid = $r['j']['id'];
+$r = api('categories/save', ['id' => $cid, 'name' => 'ของหวานเย็น', 'sort' => 0], $M['token'])['j'];
+ok(in_array('ของหวานเย็น', array_column($r['categories'], 'name')), 'เปลี่ยนชื่อหมวดได้');
+$r = api('categories/delete', ['id' => $cid], $M['token'])['j'];
+ok(!in_array($cid, array_column($r['categories'], 'id')), 'ลบหมวดได้');
+
 echo "[รายงาน]\n";
 $rep = api('reports/summary', null, $M['token'])['j'];
 ok($rep['totals']['bills'] > 5 && $rep['voids']['bills'] == 2 && count($rep['commission']) === 2 && $rep['cost'] > 0, 'รายงาน: ยอดขาย, บิลยกเลิก 2, ค่าคอม 2 คน, ต้นทุน', ['bills' => $rep['totals']['bills'], 'voids' => $rep['voids'], 'cost' => $rep['cost']]);

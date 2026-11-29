@@ -300,16 +300,23 @@ case 'products/moves':
 
 case 'categories/save':
     require_role('manager');
-    $name = trim((string)($in['name'] ?? '')) ?: json_error('กรอกชื่อหมวด');
-    if (!empty($in['id'])) update('categories', ['name' => $name, 'sort' => (int)($in['sort'] ?? 0)], 'id = ?', [(int)$in['id']]);
-    else insert('categories', ['name' => $name, 'sort' => (int)($in['sort'] ?? 0)]);
-    json_out(rows('SELECT * FROM categories ORDER BY sort, name'));
+    $name = mb_substr(trim((string)($in['name'] ?? '')), 0, 100) ?: json_error('กรอกชื่อหมวด');
+    $id = (int)($in['id'] ?? 0);
+    if (val('SELECT id FROM categories WHERE LOWER(name) = LOWER(?) AND id <> ?', [$name, $id])) json_error('มีหมวด "' . $name . '" อยู่แล้ว');
+    if ($id) {
+        update('categories', ['name' => $name, 'sort' => (int)($in['sort'] ?? 0)], 'id = ?', [$id]);
+    } else {
+        // หมวดใหม่ต่อท้ายรายการเสมอ
+        $sort = ($in['sort'] ?? '') === '' ? (int)val('SELECT COALESCE(MAX(sort), -1) FROM categories') + 1 : (int)$in['sort'];
+        $id = insert('categories', ['name' => $name, 'sort' => $sort]);
+    }
+    json_out(['id' => $id, 'categories' => rows('SELECT * FROM categories ORDER BY sort, name')]);
 
 case 'categories/delete':
     require_role('manager');
     q('UPDATE products SET category_id = NULL WHERE category_id = ?', [(int)($in['id'] ?? 0)]);
     q('DELETE FROM categories WHERE id = ?', [(int)($in['id'] ?? 0)]);
-    json_out(rows('SELECT * FROM categories ORDER BY sort, name'));
+    json_out(['categories' => rows('SELECT * FROM categories ORDER BY sort, name')]);
 
 /* =====================================================================
    USERS & ROLES

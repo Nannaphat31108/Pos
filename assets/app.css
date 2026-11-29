@@ -209,6 +209,8 @@ main { padding: 16px 14px 96px; max-width: 1440px; width: 100%; margin: 0 auto; 
 .chips::-webkit-scrollbar { display: none; }
 .chip { padding: 7px 16px; border-radius: 99px; border: 1px solid var(--line2); background: var(--surface); white-space: nowrap; cursor: pointer; font-weight: 600; font-size: .88em; color: var(--ink2); transition: all .15s; }
 .chip:hover { border-color: var(--blue-bd); }
+#addcat { display: inline-flex; align-items: center; gap: 4px; border-style: dashed; color: var(--blue2); }
+#addcat .ico { width: 16px; height: 16px; }
 .chip.on { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 4px 16px rgba(59, 130, 246, .3); }
 .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .prod {

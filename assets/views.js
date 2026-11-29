@@ -381,7 +381,7 @@ Views.products = async (main) => {
   const r = await call('products');
   const catName = id => r.categories.find(c => String(c.id) === String(id))?.name || '-';
   main.innerHTML = `<div class="page-head"><h2>สินค้า / บริการ</h2>
-      <button class="btn" id="pcat">หมวดหมู่</button><button class="btn primary" id="pnew">${icon('plus')} เพิ่มสินค้า</button></div>
+      <button class="btn" id="pcat">${icon('plus')} หมวดหมู่</button><button class="btn primary" id="pnew">${icon('plus')} เพิ่มสินค้า</button></div>
     <input type="search" id="pq" placeholder="ค้นหาชื่อหรือบาร์โค้ด" style="margin-bottom:10px">
     <div class="card scroll-x"><table class="t"><thead><tr><th>ชื่อ</th><th>หมวด</th><th class="right">ราคา</th><th class="right">ต้นทุน</th><th class="right">คงเหลือ</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>`;
   const draw = () => {
@@ -405,7 +405,7 @@ function productModal(p, cats, reload) {
     <form id="pf">
       <label>ชื่อ<input name="name" value="${esc(p.name)}" required autofocus></label>
       <div class="grid2"><label>ประเภท<select name="kind" id="pk"><option value="goods" ${p.kind !== 'service' ? 'selected' : ''}>สินค้า (มีของ)</option><option value="service" ${p.kind === 'service' ? 'selected' : ''}>บริการ</option></select></label>
-      <label>หมวด<select name="category_id"><option value="">—</option>${cats.map(c => `<option value="${c.id}" ${String(c.id) === String(p.category_id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>
+      <label>หมวด<select name="category_id" id="pcatsel"><option value="">— ไม่มีหมวด —</option>${cats.map(c => `<option value="${c.id}" ${String(c.id) === String(p.category_id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ เพิ่มหมวดใหม่…</option></select></label></div>
       <div class="grid2"><label>ราคาขาย<input name="price" type="number" step="0.01" min="0" inputmode="decimal" value="${p.price ?? ''}" required></label><label>ต้นทุน<input name="cost" type="number" step="0.01" min="0" inputmode="decimal" value="${p.cost ?? 0}"></label></div>
       <div id="pgoods"><label>บาร์โค้ด<div class="row"><input name="barcode" class="grow" value="${esc(p.barcode)}" style="margin:0"><button type="button" class="btn" id="pscan" aria-label="สแกน">${icon('scan')}</button></div></label>
         <label class="row"><input type="checkbox" name="track_stock" ${+p.track_stock ? 'checked' : ''}> ตัดสต็อกเมื่อขาย</label>
@@ -416,6 +416,18 @@ function productModal(p, cats, reload) {
       <div class="grid2"><label>สีปุ่ม<input name="color" type="color" value="${esc(p.color || '#3b82f6')}"></label><label class="row" style="margin-top:22px"><input type="checkbox" name="active" ${+p.active !== 0 ? 'checked' : ''}> เปิดขาย</label></div>
       <button class="btn primary block">บันทึก</button>
     </form>`);
+  const csel = $('#pcatsel', m.el);
+  let lastCat = csel.value;
+  csel.onchange = async () => {
+    if (csel.value !== '__new') { lastCat = csel.value; return; }
+    const name = (prompt('ชื่อหมวดใหม่') || '').trim();
+    if (!name) { csel.value = lastCat; return; }
+    try {
+      const r = await call('categories/save', { name });
+      csel.insertBefore(new Option(name, r.id, true, true), csel.lastElementChild);
+      lastCat = String(r.id); refreshBoot(); toast(`เพิ่มหมวด "${name}" แล้ว`, 'ok');
+    } catch { csel.value = lastCat; }
+  };
   const kind = $('#pk', m.el);
   const tog = () => { $('#pgoods', m.el).hidden = kind.value === 'service'; $('#psvc', m.el).hidden = kind.value !== 'service'; };
   kind.onchange = tog; tog();
@@ -442,13 +454,26 @@ async function stockModal(p, reload) {
   f.onsubmit = async e => { e.preventDefault(); try { await call('products/stock', { product_id: p.id, type, ...formData(f) }); toast('บันทึกสต็อกแล้ว', 'ok'); m.close(); reload(); } catch { } };
 }
 
+/** จัดการหมวดหมู่: เพิ่ม/เปลี่ยนชื่อ/เรียงลำดับ/ลบ — เปิดได้จากหน้าขาย, หน้าสินค้า และฟอร์มสินค้า */
 function categoryModal(cats, reload) {
+  let changed = false;
   const m = modal(`${mhead('หมวดหมู่สินค้า')}
-    <div class="stack">${cats.map(c => `<div class="row"><input class="grow" value="${esc(c.name)}" data-id="${c.id}" style="margin:0"><input type="number" value="${c.sort}" data-sort="${c.id}" style="width:70px;margin:0" title="ลำดับ"><button class="btn sm" data-save="${c.id}">บันทึก</button><button class="btn sm ghost red" data-del="${c.id}">ลบ</button></div>`).join('')}
-    <form id="cnf" class="row"><input name="name" class="grow" placeholder="ชื่อหมวดใหม่" required style="margin:0"><button class="btn primary">เพิ่ม</button></form></div>`, { onClose: reload });
-  $$('[data-save]', m.el).forEach(b => b.onclick = async () => { const id = b.dataset.save; await call('categories/save', { id, name: $(`[data-id="${id}"]`, m.el).value, sort: $(`[data-sort="${id}"]`, m.el).value }); toast('บันทึกแล้ว', 'ok'); });
-  $$('[data-del]', m.el).forEach(b => b.onclick = async () => { if (await confirmBox('ลบหมวดนี้? (สินค้าในหมวดจะไม่ถูกลบ)', 'ลบ', true)) { await call('categories/delete', { id: b.dataset.del }); m.close(); } });
-  $('#cnf', m.el).onsubmit = async e => { e.preventDefault(); await call('categories/save', formData(e.target)); m.close(); };
+    <form id="cnf" class="row" style="margin-bottom:14px"><input name="name" class="grow" placeholder="ชื่อหมวดใหม่ เช่น ของหวาน" required maxlength="100" style="margin:0" autofocus><button class="btn primary">${icon('plus')} เพิ่มหมวด</button></form>
+    <div class="stack" id="clist"></div>
+    <p class="mute small" style="margin-top:12px">ตัวเลขคือลำดับที่แสดงในหน้าขาย (น้อยอยู่ก่อน) · ลบหมวดแล้วสินค้าในหมวดจะยังอยู่ แค่ไม่มีหมวด</p>`,
+    { onClose: () => { if (changed) { refreshBoot(); reload?.(); } } });
+  const draw = () => {
+    $('#clist', m.el).innerHTML = cats.length ? cats.map(c => `<div class="row" style="flex-wrap:nowrap"><input class="grow" value="${esc(c.name)}" data-id="${c.id}" style="margin:0"><input type="number" value="${c.sort}" data-sort="${c.id}" style="width:64px;margin:0" title="ลำดับ"><button class="btn sm" data-save="${c.id}">บันทึก</button><button class="btn sm ghost red" data-del="${c.id}">ลบ</button></div>`).join('')
+      : '<div class="empty">ยังไม่มีหมวดหมู่</div>';
+    $$('[data-save]', m.el).forEach(b => b.onclick = async () => { const id = b.dataset.save; try { cats = (await call('categories/save', { id, name: $(`[data-id="${id}"]`, m.el).value, sort: $(`[data-sort="${id}"]`, m.el).value })).categories; changed = true; draw(); toast('บันทึกแล้ว', 'ok'); } catch { } });
+    $$('[data-del]', m.el).forEach(b => b.onclick = async () => { if (await confirmBox('ลบหมวดนี้? (สินค้าในหมวดจะไม่ถูกลบ)', 'ลบ', true)) { cats = (await call('categories/delete', { id: b.dataset.del })).categories; changed = true; draw(); } });
+  };
+  draw();
+  $('#cnf', m.el).onsubmit = async e => {
+    e.preventDefault();
+    const inp = e.target.name;
+    try { cats = (await call('categories/save', { name: inp.value })).categories; changed = true; toast(`เพิ่มหมวด "${inp.value.trim()}" แล้ว`, 'ok'); inp.value = ''; inp.focus(); draw(); } catch { }
+  };
 }
 
 /* =============== REPORTS =============== */
