@@ -1,4 +1,4 @@
--- NexPOS schema. {PK} and {TBL} are replaced by the installer for SQLite / MySQL.
+-- ขายคล่อง POS (KhaiKlong) schema. {PK} and {TBL} are replaced by the installer for SQLite / MySQL.
 
 CREATE TABLE settings (
   k VARCHAR(64) NOT NULL PRIMARY KEY,

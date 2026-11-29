@@ -10,6 +10,9 @@ function app_config(): array
 {
     static $cfg = null;
     if ($cfg === null) {
+        // บน Render/คลาวด์: ใช้ PostgreSQL จาก DATABASE_URL เสมอ (ไม่ต้องมี config.php)
+        $url = getenv('DATABASE_URL');
+        if ($url) return $cfg = ['db' => 'pgsql', 'pgsql' => parse_database_url($url)];
         $file = dirname(__DIR__) . '/config.php';
         if (!is_file($file)) {
             return [];
@@ -19,13 +22,34 @@ function app_config(): array
     return $cfg;
 }
 
-function db(): PDO
+/** postgres://user:pass@host:5432/dbname?sslmode=require → array */
+function parse_database_url(string $url): array
 {
-    static $pdo = null;
-    if ($pdo) return $pdo;
-    $c = app_config();
-    if (!$c) json_error('ระบบยังไม่ได้ติดตั้ง กรุณาเปิด install.php', 503, 'not_installed');
-    if (($c['db'] ?? 'sqlite') === 'mysql') {
+    $u = parse_url($url);
+    if (!$u || !in_array($u['scheme'] ?? '', ['postgres', 'postgresql'], true)) {
+        throw new RuntimeException('DATABASE_URL ต้องขึ้นต้นด้วย postgres:// หรือ postgresql://');
+    }
+    parse_str($u['query'] ?? '', $qs);
+    return [
+        'host' => $u['host'] ?? 'localhost',
+        'port' => (int)($u['port'] ?? 5432),
+        'name' => ltrim(rawurldecode($u['path'] ?? ''), '/'),
+        'user' => rawurldecode($u['user'] ?? ''),
+        'pass' => rawurldecode($u['pass'] ?? ''),
+        'sslmode' => $qs['sslmode'] ?? getenv('PGSSLMODE') ?: 'prefer',
+    ];
+}
+
+/** Open a PDO connection from a config array (shared by the API, install.php and bin/migrate.php). */
+function db_connect(array $c): PDO
+{
+    $driver = $c['db'] ?? 'sqlite';
+    if ($driver === 'pgsql') {
+        $p = $c['pgsql'];
+        $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname={$p['name']};sslmode=" . ($p['sslmode'] ?? 'prefer');
+        $pdo = new PDO($dsn, $p['user'], $p['pass']);
+        $pdo->exec("SET TIME ZONE 'Asia/Bangkok'");
+    } elseif ($driver === 'mysql') {
         $dsn = "mysql:host={$c['mysql']['host']};port=" . ($c['mysql']['port'] ?? 3306) . ";dbname={$c['mysql']['name']};charset=utf8mb4";
         $pdo = new PDO($dsn, $c['mysql']['user'], $c['mysql']['pass']);
         $pdo->exec("SET time_zone = '+07:00'");
@@ -39,6 +63,17 @@ function db(): PDO
     return $pdo;
 }
 
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $c = app_config();
+    if (!$c) json_error('ระบบยังไม่ได้ติดตั้ง กรุณาเปิด install.php', 503, 'not_installed');
+    return $pdo = db_connect($c);
+}
+
+function db_driver(): string { return db()->getAttribute(PDO::ATTR_DRIVER_NAME); }
+
 function q(string $sql, array $params = []): PDOStatement
 {
     $st = db()->prepare($sql);
@@ -49,10 +84,17 @@ function row(string $sql, array $p = []): ?array { $r = q($sql, $p)->fetch(); re
 function rows(string $sql, array $p = []): array { return q($sql, $p)->fetchAll(); }
 function val(string $sql, array $p = []) { $r = q($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
 
+const NO_ID_TABLES = ['settings', 'tokens', 'schema_migrations'];
+
 function insert(string $table, array $data): int
 {
     $cols = array_keys($data);
     $sql = "INSERT INTO $table (" . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
+    // PostgreSQL: lastInsertId() ต้องรู้ชื่อ sequence จึงใช้ RETURNING id แทน (ตารางที่ไม่มีคอลัมน์ id ข้ามไป)
+    if (db_driver() === 'pgsql') {
+        if (in_array($table, NO_ID_TABLES, true)) { q($sql, array_values($data)); return 0; }
+        return (int)q($sql . ' RETURNING id', array_values($data))->fetchColumn();
+    }
     q($sql, array_values($data));
     return (int)db()->lastInsertId();
 }
@@ -129,6 +171,8 @@ const SETTING_DEFAULTS = [
     'void_needs_approval' => '1',
 ];
 const SECRET_SETTINGS = ['slip_api_key', 'line_token'];
+// ค่าลับอ่านจาก environment ได้ (เช่นบน Render) ถ้าในหน้าตั้งค่ายังว่างอยู่
+const SETTING_ENV = ['slip_api_key' => 'EASYSLIP_API_KEY', 'line_token' => 'LINE_CHANNEL_ACCESS_TOKEN', 'line_to' => 'LINE_TO'];
 
 function settings(): array
 {
@@ -136,6 +180,8 @@ function settings(): array
     if ($s === null) {
         $s = SETTING_DEFAULTS;
         foreach (rows('SELECT k, v FROM settings') as $r) $s[$r['k']] = $r['v'];
+        foreach (SETTING_ENV as $k => $env) if (($s[$k] ?? '') === '' && getenv($env)) $s[$k] = getenv($env);
+        if (getenv('EASYSLIP_API_KEY') && $s['slip_provider'] === 'none' && !rows("SELECT k FROM settings WHERE k = 'slip_provider'")) $s['slip_provider'] = 'easyslip';
     }
     return $s;
 }
