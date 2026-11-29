@@ -1,16 +1,22 @@
 # ป้องกันการเข้าถึงไฟล์ภายใน
-<FilesMatch "^(config\.php|schema\.sql|README\.md)$">
+<FilesMatch "^(config\.php|schema\.sql|.*\.md|Dockerfile|render\.yaml|\..*)$">
   Require all denied
 </FilesMatch>
-RedirectMatch 403 ^.*/(cron|data|api/lib)/
+RedirectMatch 403 ^.*/(cron|data|api/lib|api/migrations|bin|docker|tests)(/|$)
 
 # PWA: ให้ service worker และ manifest ไม่ถูก cache ค้าง
-<FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+<FilesMatch "^(sw\.js|manifest\.webmanifest|index\.html|order\.html)$">
   <IfModule mod_headers.c>
     Header set Cache-Control "no-cache"
   </IfModule>
 </FilesMatch>
 AddType application/manifest+json .webmanifest
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "same-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
 
 # ส่ง Authorization header ไปให้ PHP (บาง hosting ตัดทิ้ง)
 SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
