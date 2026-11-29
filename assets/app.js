@@ -223,6 +223,50 @@ function layout() {
   $('#net').onclick = async () => { const r = await Store.sync(); if (r.error) toast(r.error.message, 'err'); else toast(r.sent ? `ส่งบิลขึ้น server แล้ว ${r.sent} บิล` : 'ไม่มีบิลค้างส่ง', 'ok'); };
   renderNav();
   updateNet();
+  startOrderWatch();
+}
+
+/* ---------- แจ้งเตือนออเดอร์ใหม่จากลูกค้า (QR โต๊ะ) ทุกหน้า: เสียง + ข้อความ + ตัวเลขบนเมนูโต๊ะ ---------- */
+function beep() {
+  try {
+    const ac = App._ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    [0, .18].forEach((t, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = i ? 1320 : 880; o.type = 'sine';
+      g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .16);
+      o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .18);
+    });
+  } catch { }
+}
+/** เทียบจำนวนรายการ "ใหม่" ของแต่ละโต๊ะกับครั้งก่อน ถ้าเพิ่มขึ้นแจ้งเตือน */
+function watchOrders(list) {
+  const prev = App._seenNew;
+  const now = Object.fromEntries(list.map(t => [t.id, +t.new_items || 0]));
+  App._seenNew = now;
+  App.newOrders = Object.values(now).reduce((a, b) => a + b, 0);
+  renderNav();
+  if (!prev) return;
+  const more = list.filter(t => now[t.id] > (prev[t.id] || 0));
+  if (!more.length) return;
+  beep();
+  navigator.vibrate?.([120, 60, 120]);
+  toast(`🔔 ออเดอร์ใหม่จากโต๊ะ ${more.map(t => t.name).join(', ')}`, 'ok');
+  if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('ออเดอร์ใหม่', { body: 'โต๊ะ ' + more.map(t => t.name).join(', '), icon: 'assets/icons/icon-192.png' }); } catch { }
+  }
+}
+function startOrderWatch() {
+  clearInterval(App._orderTimer);
+  if (App.settings.mod_tables !== '1') return;
+  if ('Notification' in window && Notification.permission === 'default') {
+    document.addEventListener('click', () => Notification.requestPermission().catch(() => { }), { once: true });
+  }
+  const poll = async () => {
+    if (!App.user || !isOnline() || App.view === 'tables') return;   // หน้าผังโต๊ะรีเฟรชเองอยู่แล้ว
+    try { watchOrders(await Store.api('tables')); } catch { }
+  };
+  poll();
+  App._orderTimer = setInterval(poll, 15000);
 }
 function renderNav() {
   const cur = (location.hash.slice(2) || 'sell').split('?')[0];

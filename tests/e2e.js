@@ -196,8 +196,14 @@ async function waitFor(fn, ms = 15000) { const t = Date.now(); while (Date.now()
   await C.page.waitForSelector('text=รายการที่สั่งแล้ว (2)');
   await C.page.screenshot({ path: path.join(OUT, 'customer-order.png') });
   ok(true, 'ลูกค้าสั่ง 2 รายการ');
+  ok(await p.waitForSelector('#toast div:has-text("ออเดอร์ใหม่จากโต๊ะ T3")', { timeout: 20000 }).then(() => true, () => false), 'แคชเชียร์อยู่หน้าขาย → เด้งแจ้งเตือน "ออเดอร์ใหม่จากโต๊ะ T3" ภายใน 15 วินาที');
+  ok((await p.textContent('#nav a[data-k=tables]')).includes('2'), 'ตัวเลขรายการใหม่ขึ้นที่เมนูโต๊ะ (ไม่ต้องเปิดหน้าผังโต๊ะ)');
   await p.click('#nav a[data-k=tables]');
   await p.waitForSelector('.tbl.busy');
+  await p.click('#tqrall');
+  ok((await p.$$eval('.modal .qrcard', c => c.length)) === 6 && (await p.textContent('.modal .qrcard')).includes('โต๊ะ'), 'พิมพ์ QR ทุกโต๊ะ: ได้ป้าย 6 ใบ (T1–T6)');
+  const qrHref = await p.evaluate(() => [...document.querySelectorAll('.modal .qrcard')].length);
+  await p.click('.modal [data-close]');
   ok((await p.textContent('#nav a[data-k=tables]')).includes('2'), 'เมนูโต๊ะแสดงจำนวนรายการใหม่');
   await p.click('.tbl:has-text("T3")');
   await p.click('#tacc');

@@ -186,12 +186,14 @@ Views.tables = async (main) => {
   const list = await call('tables');
   App.newOrders = list.reduce((a, t) => a + +t.new_items, 0); renderNav();
   const zones = [...new Set(list.map(t => t.zone || 'ทั่วไป'))];
-  main.innerHTML = `<div class="page-head"><h2>ผังโต๊ะ</h2><span class="mute small">${list.filter(t => t.order_id).length}/${list.length} โต๊ะมีลูกค้า</span><button class="btn sm" id="tref">รีเฟรช</button></div>
+  main.innerHTML = `<div class="page-head"><h2>ผังโต๊ะ</h2><span class="mute small">${list.filter(t => t.order_id).length}/${list.length} โต๊ะมีลูกค้า</span><button class="btn sm" id="tqrall">พิมพ์ QR ทุกโต๊ะ</button><button class="btn sm" id="tref">รีเฟรช</button></div>
     ${zones.map(z => `<div class="zone-title">${esc(z)}</div><div class="tables">${list.filter(t => (t.zone || 'ทั่วไป') === z).map(t => `
       <button class="tbl ${t.order_id ? 'busy' : ''}" data-id="${t.id}"><div class="nm">${esc(t.name)}</div>
       ${t.order_id ? `<div class="num" style="text-align:left">฿${baht(t.unpaid)}</div><div class="small mute">${thDate(t.opened_at).slice(-5)} น.</div>${+t.new_items ? `<span class="badge r">ใหม่ ${t.new_items}</span>` : ''}` : '<div class="mute small">ว่าง</div>'}</button>`).join('')}</div>`).join('')}`;
   $$('.tbl', main).forEach(b => b.onclick = () => tableModal(+b.dataset.id, list, () => Views.tables(main)));
   $('#tref', main).onclick = () => Views.tables(main);
+  $('#tqrall', main).onclick = () => printAllTableQR(list);
+  watchOrders(list);
   clearTimeout(App._tblTimer);
   App._tblTimer = setTimeout(() => { if (App.view === 'tables' && !document.querySelector('.modal-bg')) Views.tables(main); }, 20000);
 };
@@ -269,6 +271,21 @@ async function tableModal(tableId, allTables, reload) {
     else if (!(await confirmBox('ปิดโต๊ะนี้?'))) return;
     try { await call('tables/close', { table_id: t.id, reason }); m.close(); } catch { }
   });
+}
+
+/** พิมพ์ป้าย QR สั่งอาหารของทุกโต๊ะบนกระดาษ A4 (หน้าละ 6 ป้าย) ไว้ตัดวางบนโต๊ะ */
+function printAllTableQR(list) {
+  if (!list.length) return toast('ยังไม่มีโต๊ะ', 'err');
+  const shop = esc(App.settings.shop_name);
+  const cards = list.map(t => `<div class="qrcard"><div class="qs">${shop}</div><div class="qt">โต๊ะ ${esc(t.name)}</div>
+    <div class="qq">${QR.svg(new URL('order.html?t=' + t.token, location.href).href, 4, 2)}</div>
+    <div class="qh">📱 สแกนเพื่อดูเมนูและสั่งอาหาร</div><div class="qz">${esc(t.zone || '')}</div></div>`).join('');
+  const html = `<div class="qrsheet">${cards}</div>`;
+  const m = modal(`${mhead(`ป้าย QR สั่งอาหาร (${list.length} โต๊ะ)`)}
+    <p class="mute small">พิมพ์บนกระดาษ A4 หน้าละ 6 ป้าย ตัดแล้ววางหรือติดไว้ที่โต๊ะ ถ้ากด "สร้าง QR ใหม่" ของโต๊ะไหน ต้องพิมพ์ป้ายโต๊ะนั้นใหม่</p>
+    <div class="receipt-wrap" style="max-height:50vh">${html}</div>
+    <button class="btn primary block" id="qpall" style="margin-top:12px">${icon('printer')} พิมพ์ป้ายทั้งหมด</button>`, { wide: true });
+  $('#qpall', m.el).onclick = () => printHTML(html, 'a4');
 }
 
 /** เลือกสินค้าเพิ่มเข้าโต๊ะ (พนักงานสั่ง → สถานะ "ส่งครัว" ทันที) */
@@ -512,7 +529,7 @@ Views.settings = async (main) => {
     ${owner ? '<div style="grid-column:1/-1"><button class="btn primary lg block">บันทึกการตั้งค่า</button></div>' : ''}
   </form>
   ${owner ? '<div class="card section"><div class="row"><h3 class="grow">ผู้ใช้</h3><button class="btn sm primary" id="unew">+ เพิ่มผู้ใช้</button></div><div id="users"></div></div>' : ''}
-  ${s.mod_tables === '1' ? '<div class="card section"><div class="row"><h3 class="grow">โต๊ะ</h3><button class="btn sm primary" id="tnew">+ เพิ่มโต๊ะ</button></div><div id="tbls"></div></div>' : ''}`;
+  ${s.mod_tables === '1' ? '<div class="card section"><div class="row"><h3 class="grow">โต๊ะ</h3><button class="btn sm" id="tqrall2">พิมพ์ QR ทุกโต๊ะ</button><button class="btn sm primary" id="tnew">+ เพิ่มโต๊ะ</button></div><div id="tbls"></div></div>' : ''}`;
 
   const f = $('#stf', main);
   const pp = () => { const id = f.promptpay_id.value.replace(/\D/g, ''); $('#ppprev', main).innerHTML = id.length >= 10 ? QR.svg(PromptPay.payload(id, 1), 3) + '<div class="small mute">QR ทดสอบ 1 บาท — สแกนด้วยแอปธนาคารเพื่อตรวจชื่อบัญชี</div>' : ''; };
@@ -543,6 +560,7 @@ Views.settings = async (main) => {
       $$('[data-tsave]', main).forEach(b => b.onclick = async () => { const id = b.dataset.tsave; await call('tables/save', { id, name: $(`[data-tn="${id}"]`).value, zone: $(`[data-tz="${id}"]`).value, sort: $(`[data-ts="${id}"]`).value }); toast('บันทึกแล้ว', 'ok'); });
       $$('[data-tdel]', main).forEach(b => b.onclick = async () => { if (await confirmBox('ลบโต๊ะนี้?', 'ลบ', true)) { try { await call('tables/delete', { id: +b.dataset.tdel }); loadT(); } catch { } } });
     };
+    $('#tqrall2', main).onclick = async () => printAllTableQR(await call('tables'));
     $('#tnew', main).onclick = async () => { const n = prompt('ชื่อโต๊ะ เช่น T7'); if (n) { await call('tables/save', { name: n, zone: '' }); loadT(); } };
     loadT();
   }

@@ -350,6 +350,16 @@ main { padding: 16px 14px 96px; max-width: 1440px; width: 100%; margin: 0 auto; 
   #print-area.a4 .invoice { padding: 0; }
 }
 
+/* ป้าย QR โต๊ะ (พิมพ์ A4 หน้าละ 6 ป้าย) */
+.qrsheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6mm; background: #fff; color: #0f172a; padding: 6mm; }
+.qrcard { border: 1.5px dashed #94a3b8; border-radius: 4mm; padding: 5mm; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+.qrcard .qs { font-size: 13px; color: #475569; font-weight: 600; }
+.qrcard .qt { font-size: 30px; font-weight: 800; color: #1d4ed8; margin: 1mm 0; }
+.qrcard .qq svg { width: 52mm; height: 52mm; }
+.qrcard .qh { font-size: 14px; font-weight: 600; margin-top: 1mm; }
+.qrcard .qz { font-size: 11px; color: #64748b; min-height: 14px; }
+@media print { #print-area .qrsheet { padding: 0; } #print-area .qrcard:nth-child(6n) { break-after: page; } }
+
 /* ---------- order.html (ลูกค้า) ---------- */
 .cust .top { top: 0; }
 .cust .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 14px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(7, 10, 18, .9); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
