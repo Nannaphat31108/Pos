@@ -1,5 +1,5 @@
 /* ขายคล่อง POS service worker — แคชหน้าแอปให้เปิดได้ตอนออฟไลน์ (ข้อมูลบิลเก็บใน IndexedDB โดย store.js) */
-const VERSION = 'kk-v1';
+const VERSION = 'kk-v2';
 const SHELL = [
   './', 'index.html', 'order.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/qr.js', 'assets/store.js', 'assets/app.js', 'assets/views.js', 'assets/order.js',
@@ -14,7 +14,13 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  // ฟอนต์จาก Google Fonts: cache-first เพื่อให้หน้าตาเหมือนเดิมตอนออฟไลน์
+  if (/^https:\/\/fonts\.(googleapis|gstatic)\.com$/.test(url.origin)) {
+    e.respondWith(caches.open(VERSION).then(async c => (await c.match(req)) || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; })).catch(() => new Response('', { status: 503 })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
   // API, ใบเสร็จออนไลน์ และหน้าติดตั้ง: ใช้เครือข่ายเสมอ (store.js จัดการตอนออฟไลน์เอง)
   if (url.pathname.includes('/api/') || url.pathname.endsWith('.php')) return;
   // หน้าแอปและไฟล์ static: stale-while-revalidate — เปิดจากแคชทันที แล้วอัปเดตเบื้องหลัง

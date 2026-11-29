@@ -21,7 +21,7 @@ $q = fn($n) => fmod((float)$n, 1.0) ? number_format((float)$n, 2) : (string)(int
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>ใบเสร็จ <?= $h($s['doc_no'] ?? '') ?> · <?= $h($S['shop_name']) ?></title>
 <link rel="stylesheet" href="assets/app.css">
-<style>body{padding:16px;background:#e2e8f0}.receipt{box-shadow:0 2px 10px rgba(0,0,0,.1);width:min(80mm,100%);font-size:14px}.actions{text-align:center;margin:14px}@media print{body{padding:0;background:#fff}.actions{display:none}.receipt{box-shadow:none}}</style>
+<meta name="theme-color" content="#05070d"><style>body{padding:16px}.receipt{box-shadow:0 12px 40px rgba(0,0,0,.6);width:min(80mm,100%);font-size:14px}.actions{text-align:center;margin:14px}@media print{body{padding:0;background:#fff}.actions{display:none}.receipt{box-shadow:none}}</style>
 </head><body>
 <?php if (!$s): ?>
 <div class="card" style="max-width:420px;margin:10vh auto;text-align:center"><h2>ไม่พบใบเสร็จ</h2><p class="mute">บิลอาจยังไม่ได้ส่งขึ้นระบบ (เครื่องขายออฟไลน์อยู่) ลองเปิดใหม่ภายหลัง</p></div>

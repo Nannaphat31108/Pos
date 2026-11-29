@@ -90,7 +90,7 @@ async function waitFor(fn, ms = 15000) { const t = Date.now(); while (Date.now()
   ok(srv.length === 1 && srv[0].doc_no === doc1 && +srv[0].total === 180, `server มีบิล ${doc1} ยอด 180`, srv);
 
   console.log('[หัวสแกนบาร์โค้ด USB]');
-  await p.click('main');
+  await p.evaluate(() => document.activeElement?.blur());
   await p.keyboard.type('8851234567890', { delay: 8 });
   await p.keyboard.press('Enter');
   ok((await p.textContent('.cart .lines')).includes('น้ำดื่ม'), 'ยิงบาร์โค้ด (พิมพ์เร็ว+Enter) → เพิ่มน้ำดื่มลงตะกร้า');

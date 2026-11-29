@@ -84,16 +84,16 @@ function seed_demo(PDO $pdo, string $now): void
     $catIds = $pdo->query('SELECT id FROM categories ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     $p = $pdo->prepare('INSERT INTO products (category_id, name, kind, price, cost, barcode, track_stock, stock, low_stock, duration_min, commission_type, commission_value, color, active, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)');
     $items = [
-        [1, 'อเมริกาโน่เย็น', 'goods', 55, 18, null, 0, 0, 0, 0, 'none', 0, '#16a34a'],
-        [1, 'ลาเต้เย็น', 'goods', 65, 22, null, 0, 0, 0, 0, 'none', 0, '#16a34a'],
-        [1, 'ชาไทย', 'goods', 50, 15, null, 0, 0, 0, 0, 'none', 0, '#f97316'],
-        [1, 'น้ำดื่ม', 'goods', 10, 4, '8851234567890', 1, 48, 12, 0, 'none', 0, '#0ea5e9'],
-        [2, 'ข้าวกะเพราหมู', 'goods', 60, 25, null, 0, 0, 0, 0, 'none', 0, '#dc2626'],
-        [2, 'ข้าวผัดกุ้ง', 'goods', 70, 30, null, 0, 0, 0, 0, 'none', 0, '#dc2626'],
-        [3, 'บราวนี่', 'goods', 45, 15, null, 1, 8, 5, 0, 'none', 0, '#a16207'],
-        [3, 'ครัวซองต์', 'goods', 40, 14, null, 1, 12, 4, 0, 'none', 0, '#a16207'],
-        [4, 'ตัดผมชาย', 'service', 150, 0, null, 0, 0, 0, 30, 'percent', 40, '#7c3aed'],
-        [4, 'นวดไทย 60 นาที', 'service', 300, 0, null, 0, 0, 0, 60, 'fixed', 100, '#7c3aed'],
+        [1, 'อเมริกาโน่เย็น', 'goods', 55, 18, null, 0, 0, 0, 0, 'none', 0, '#3b82f6'],
+        [1, 'ลาเต้เย็น', 'goods', 65, 22, null, 0, 0, 0, 0, 'none', 0, '#3b82f6'],
+        [1, 'ชาไทย', 'goods', 50, 15, null, 0, 0, 0, 0, 'none', 0, '#f59e0b'],
+        [1, 'น้ำดื่ม', 'goods', 10, 4, '8851234567890', 1, 48, 12, 0, 'none', 0, '#22d3ee'],
+        [2, 'ข้าวกะเพราหมู', 'goods', 60, 25, null, 0, 0, 0, 0, 'none', 0, '#f43f5e'],
+        [2, 'ข้าวผัดกุ้ง', 'goods', 70, 30, null, 0, 0, 0, 0, 'none', 0, '#f43f5e'],
+        [3, 'บราวนี่', 'goods', 45, 15, null, 1, 8, 5, 0, 'none', 0, '#a78bfa'],
+        [3, 'ครัวซองต์', 'goods', 40, 14, null, 1, 12, 4, 0, 'none', 0, '#a78bfa'],
+        [4, 'ตัดผมชาย', 'service', 150, 0, null, 0, 0, 0, 30, 'percent', 40, '#818cf8'],
+        [4, 'นวดไทย 60 นาที', 'service', 300, 0, null, 0, 0, 0, 60, 'fixed', 100, '#818cf8'],
     ];
     foreach ($items as $it) { $it[0] = $catIds[$it[0] - 1]; $p->execute([...$it, $now]); }
     $u = $pdo->prepare('INSERT INTO users (name, username, pin_hash, role, active, created_at) VALUES (?,?,?,?,1,?)');

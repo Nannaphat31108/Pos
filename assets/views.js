@@ -15,7 +15,7 @@ function bindRange(main, cb) {
 /* =============== BILLS =============== */
 Views.bills = async (main) => {
   let from = today(), to = today();
-  main.innerHTML = `<h2>บิลขาย</h2>${dateRangeBar(from, to, '<input type="search" id="bq" placeholder="ค้นหาเลขบิล" style="width:auto;flex:1;min-width:140px">')}<div id="blist"></div>`;
+  main.innerHTML = `<div class="page-head"><h2>บิลขาย</h2></div>${dateRangeBar(from, to, '<input type="search" id="bq" placeholder="ค้นหาเลขบิล" style="width:auto;flex:1;min-width:140px">')}<div id="blist"></div>`;
   const load = async () => {
     const box = $('#blist', main);
     const local = await Store.recentReceipts();
@@ -186,7 +186,7 @@ Views.tables = async (main) => {
   const list = await call('tables');
   App.newOrders = list.reduce((a, t) => a + +t.new_items, 0); renderNav();
   const zones = [...new Set(list.map(t => t.zone || 'ทั่วไป'))];
-  main.innerHTML = `<div class="row"><h2 class="grow">ผังโต๊ะ</h2><span class="mute small">${list.filter(t => t.order_id).length}/${list.length} โต๊ะมีลูกค้า</span><button class="btn sm" id="tref">รีเฟรช</button></div>
+  main.innerHTML = `<div class="page-head"><h2>ผังโต๊ะ</h2><span class="mute small">${list.filter(t => t.order_id).length}/${list.length} โต๊ะมีลูกค้า</span><button class="btn sm" id="tref">รีเฟรช</button></div>
     ${zones.map(z => `<div class="zone-title">${esc(z)}</div><div class="tables">${list.filter(t => (t.zone || 'ทั่วไป') === z).map(t => `
       <button class="tbl ${t.order_id ? 'busy' : ''}" data-id="${t.id}"><div class="nm">${esc(t.name)}</div>
       ${t.order_id ? `<div class="num" style="text-align:left">฿${baht(t.unpaid)}</div><div class="small mute">${thDate(t.opened_at).slice(-5)} น.</div>${+t.new_items ? `<span class="badge r">ใหม่ ${t.new_items}</span>` : ''}` : '<div class="mute small">ว่าง</div>'}</button>`).join('')}</div>`).join('')}`;
@@ -213,7 +213,7 @@ async function tableModal(tableId, allTables, reload) {
         <td><span class="badge ${ITEM_ST[i.status][1]}">${ITEM_ST[i.status][0]}</span></td>
         <td class="row" style="flex-wrap:nowrap">${i.status === 'new' ? `<button class="btn sm soft" data-a="sent" data-i="${i.id}">รับ</button>` : i.status === 'sent' ? `<button class="btn sm soft" data-a="served" data-i="${i.id}">เสิร์ฟ</button>` : ''}<button class="btn sm ghost red" data-a="remove" data-i="${i.id}" data-st="${i.status}">ลบ</button></td></tr>`).join('')}
       </tbody></table></div>
-      <div class="card" style="margin-top:10px;background:var(--g0)">
+      <div class="card tint" style="margin-top:12px">
         <div class="sum big"><span>ยอดที่เลือก</span><span class="num" id="tsel"></span></div>
         <div class="row small"><span>แยกจ่ายเท่า ๆ กัน</span><input type="number" id="tsplit" min="1" value="1" style="width:70px;min-height:32px"><span>คน = </span><b id="tper"></b><span>บาท/คน</span></div>
         <button class="btn primary lg block" id="tpay" style="margin-top:8px">ชำระรายการที่เลือก</button>
@@ -281,7 +281,7 @@ function pickItems(t, done) {
     <button class="btn primary lg block" id="psend" style="margin-top:10px" disabled>ส่งครัว</button>`, { wide: true, onClose: done });
   const draw = () => {
     const q = $('#pq', m.el).value.toLowerCase();
-    $('#pgrid', m.el).innerHTML = goods.filter(p => !q || p.name.toLowerCase().includes(q)).map(p => `<button class="prod" data-id="${p.id}" style="--c:${esc(p.color || '#16a34a')}">${sel[p.id] ? `<span class="badge s g">×${sel[p.id]}</span>` : ''}<span class="n">${esc(p.name)}</span><span class="p">฿${baht(p.price)}</span></button>`).join('');
+    $('#pgrid', m.el).innerHTML = goods.filter(p => !q || p.name.toLowerCase().includes(q)).map(p => `<button class="prod" data-id="${p.id}" style="--c:${esc(p.color || '#3b82f6')}">${sel[p.id] ? `<span class="badge s g">×${sel[p.id]}</span>` : ''}<span class="n">${esc(p.name)}</span><span class="p">฿${baht(p.price)}</span></button>`).join('');
     $$('#pgrid .prod', m.el).forEach(b => b.onclick = () => { sel[b.dataset.id] = (sel[b.dataset.id] || 0) + 1; draw(); });
     const n = Object.values(sel).reduce((a, b) => a + b, 0);
     $('#psend', m.el).disabled = !n; $('#psend', m.el).textContent = n ? `ส่งครัว (${n} รายการ)` : 'ส่งครัว';
@@ -298,9 +298,9 @@ Views.queue = async (main, qs) => {
   if (!isOnline()) { main.innerHTML = offlineBox('ตารางจองคิว'); return; }
   const date = qs.get('d') || today();
   const list = await call('appointments', undefined, { query: { date } });
-  main.innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">ตารางคิว</h2>
+  main.innerHTML = `<div class="page-head"><h2>ตารางคิว</h2>
       <button class="btn sm" id="qprev">◀</button><input type="date" id="qd" value="${date}" style="width:auto"><button class="btn sm" id="qnext">▶</button>
-      <button class="btn primary" id="qnew">+ จองคิว</button></div>
+      <button class="btn primary" id="qnew">${icon('plus')} จองคิว</button></div>
     ${list.length ? list.map(a => `<div class="appt ${a.status}">
       <div class="tm">${a.start_at.slice(11, 16)}<div class="small mute">${a.duration_min} นาที</div></div>
       <div class="grow"><b>${esc(a.customer_name)}</b> ${a.phone ? `<a href="tel:${esc(a.phone)}" class="small">${esc(a.phone)}</a>` : ''}
@@ -363,8 +363,8 @@ Views.products = async (main) => {
   if (!isOnline()) { main.innerHTML = offlineBox('การจัดการสินค้าและสต็อก'); return; }
   const r = await call('products');
   const catName = id => r.categories.find(c => String(c.id) === String(id))?.name || '-';
-  main.innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">สินค้า / บริการ</h2>
-      <button class="btn" id="pcat">หมวดหมู่</button><button class="btn primary" id="pnew">+ เพิ่มสินค้า</button></div>
+  main.innerHTML = `<div class="page-head"><h2>สินค้า / บริการ</h2>
+      <button class="btn" id="pcat">หมวดหมู่</button><button class="btn primary" id="pnew">${icon('plus')} เพิ่มสินค้า</button></div>
     <input type="search" id="pq" placeholder="ค้นหาชื่อหรือบาร์โค้ด" style="margin-bottom:10px">
     <div class="card scroll-x"><table class="t"><thead><tr><th>ชื่อ</th><th>หมวด</th><th class="right">ราคา</th><th class="right">ต้นทุน</th><th class="right">คงเหลือ</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>`;
   const draw = () => {
@@ -390,13 +390,13 @@ function productModal(p, cats, reload) {
       <div class="grid2"><label>ประเภท<select name="kind" id="pk"><option value="goods" ${p.kind !== 'service' ? 'selected' : ''}>สินค้า (มีของ)</option><option value="service" ${p.kind === 'service' ? 'selected' : ''}>บริการ</option></select></label>
       <label>หมวด<select name="category_id"><option value="">—</option>${cats.map(c => `<option value="${c.id}" ${String(c.id) === String(p.category_id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>
       <div class="grid2"><label>ราคาขาย<input name="price" type="number" step="0.01" min="0" inputmode="decimal" value="${p.price ?? ''}" required></label><label>ต้นทุน<input name="cost" type="number" step="0.01" min="0" inputmode="decimal" value="${p.cost ?? 0}"></label></div>
-      <div id="pgoods"><label>บาร์โค้ด<div class="row"><input name="barcode" class="grow" value="${esc(p.barcode)}" style="margin:0"><button type="button" class="btn" id="pscan">📷</button></div></label>
+      <div id="pgoods"><label>บาร์โค้ด<div class="row"><input name="barcode" class="grow" value="${esc(p.barcode)}" style="margin:0"><button type="button" class="btn" id="pscan" aria-label="สแกน">${icon('scan')}</button></div></label>
         <label class="row"><input type="checkbox" name="track_stock" ${+p.track_stock ? 'checked' : ''}> ตัดสต็อกเมื่อขาย</label>
         <div class="grid2">${p.id ? '' : `<label>สต็อกตั้งต้น<input name="stock" type="number" step="0.01" value="0"></label>`}<label>แจ้งเตือนเมื่อเหลือ ≤<input name="low_stock" type="number" step="0.01" min="0" value="${p.low_stock ?? 0}"></label></div></div>
       <div id="psvc"><div class="grid2"><label>ระยะเวลา (นาที)<input name="duration_min" type="number" min="0" step="5" value="${p.duration_min || 0}"></label>
         <label>ค่าคอม<select name="commission_type"><option value="none">ไม่มี</option><option value="percent" ${p.commission_type === 'percent' ? 'selected' : ''}>% ของยอด</option><option value="fixed" ${p.commission_type === 'fixed' ? 'selected' : ''}>บาท/ครั้ง</option></select></label></div>
         <label>อัตราค่าคอม<input name="commission_value" type="number" step="0.01" min="0" value="${p.commission_value || 0}"></label></div>
-      <div class="grid2"><label>สีปุ่ม<input name="color" type="color" value="${esc(p.color || '#16a34a')}"></label><label class="row" style="margin-top:22px"><input type="checkbox" name="active" ${+p.active !== 0 ? 'checked' : ''}> เปิดขาย</label></div>
+      <div class="grid2"><label>สีปุ่ม<input name="color" type="color" value="${esc(p.color || '#3b82f6')}"></label><label class="row" style="margin-top:22px"><input type="checkbox" name="active" ${+p.active !== 0 ? 'checked' : ''}> เปิดขาย</label></div>
       <button class="btn primary block">บันทึก</button>
     </form>`);
   const kind = $('#pk', m.el);
@@ -438,7 +438,7 @@ function categoryModal(cats, reload) {
 Views.reports = async (main) => {
   if (!isOnline()) { main.innerHTML = offlineBox('รายงาน'); return; }
   let from = today(), to = today();
-  main.innerHTML = `<h2>รายงาน</h2>${dateRangeBar(from, to)}
+  main.innerHTML = `<div class="page-head"><h2>รายงาน</h2></div>${dateRangeBar(from, to)}
     <div class="row section"><b>Export Excel:</b>
       <button class="btn sm primary" data-x="all">ทั้งหมด (6 sheet)</button><button class="btn sm" data-x="sales">บิล+ภาษีขาย</button><button class="btn sm" data-x="shifts">กะ</button><button class="btn sm" data-x="commission">ค่าคอม</button><button class="btn sm" data-x="stock">สต็อก</button>
       <button class="btn sm soft" id="lsum">ส่งสรุปเข้า LINE ตอนนี้</button></div>
@@ -487,7 +487,7 @@ Views.settings = async (main) => {
   const inp = (k, label, attrs = '') => `<label>${label}<input name="${k}" value="${esc(s[k])}" ${attrs} ${ro}></label>`;
   const chk = (k, label) => `<label class="row"><input type="checkbox" name="${k}" ${s[k] === '1' ? 'checked' : ''} ${ro}> ${label}</label>`;
   const sel = (k, label, opts) => `<label>${label}<select name="${k}" ${ro}>${Object.entries(opts).map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  main.innerHTML = `<h2>ตั้งค่า</h2>${owner ? '' : '<div class="alert info">เฉพาะเจ้าของร้านที่แก้ไขการตั้งค่าได้</div>'}
+  main.innerHTML = `<div class="page-head"><h2>ตั้งค่า</h2></div>${owner ? '' : '<div class="alert info">เฉพาะเจ้าของร้านที่แก้ไขการตั้งค่าได้</div>'}
   <form id="stf" class="cols">
     <div>
       <div class="card section form"><h3>ข้อมูลร้าน</h3>${inp('shop_name', 'ชื่อร้าน', 'required')}${inp('shop_address', 'ที่อยู่')}${inp('shop_phone', 'โทรศัพท์')}
@@ -572,7 +572,7 @@ const AUDIT_TH = {
 Views.audit = async (main) => {
   if (!isOnline()) { main.innerHTML = offlineBox('Audit log'); return; }
   let from = addDays(today(), -6), to = today();
-  main.innerHTML = `<h2>บันทึกการใช้งาน (Audit log)</h2>${dateRangeBar(from, to, '<select id="af" style="width:auto"><option value="">ทุกการกระทำ</option>' + Object.entries(AUDIT_TH).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>')}<div id="alog"></div>`;
+  main.innerHTML = `<div class="page-head"><h2>บันทึกการใช้งาน (Audit log)</h2></div>${dateRangeBar(from, to, '<select id="af" style="width:auto"><option value="">ทุกการกระทำ</option>' + Object.entries(AUDIT_TH).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>')}<div id="alog"></div>`;
   let list = [];
   const draw = () => {
     const f = $('#af', main).value;

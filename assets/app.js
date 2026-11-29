@@ -63,7 +63,7 @@ function modal(html, opts = {}) {
   setTimeout(() => $('[autofocus]', el)?.focus(), 50);
   return { el, close };
 }
-const mhead = title => `<div class="mhead"><h2>${esc(title)}</h2><button class="btn ghost sm" data-close aria-label="ปิด">✕</button></div>`;
+const mhead = title => `<div class="mhead"><h2>${esc(title)}</h2><button class="btn ghost sm" data-close aria-label="ปิด">${icon('x')}</button></div>`;
 function formData(el) {
   const o = {};
   $$('[name]', el).forEach(i => {
@@ -100,6 +100,30 @@ const App = {
 };
 const Views = {};   // filled by views.js
 
+/* ไอคอนเส้น (stroke) ขนาด 24 — ใช้ผ่าน icon('ชื่อ') */
+const ICONS = {
+  sell: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  tables: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  queue: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  bills: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+  shift: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  products: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  reports: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  audit: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M14 8v8M17 8v8"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  cart: '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+  printer: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+};
+const icon = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
 /* =============== boot / login =============== */
 async function start() {
   $('#app').innerHTML = '<div class="empty">กำลังโหลด…</div>';
@@ -120,21 +144,22 @@ async function start() {
 function showLogin(msg) {
   const last = Store.ls.get('last_user') || '';
   $('#app').innerHTML = `
-  <div class="login">
+  <div class="login-wrap"><div class="login">
     <div class="card">
       <img src="icons/icon-192.png" class="logo" alt="">
-      <h2 class="center">ขายคล่อง POS</h2>
-      <p class="center mute small">เข้าสู่ระบบด้วยชื่อผู้ใช้และ PIN</p>
+      <h1>ขายคล่อง POS</h1>
+      <p class="sub">เข้าสู่ระบบด้วยชื่อผู้ใช้และ PIN</p>
       ${msg ? `<div class="alert err">${esc(msg)}</div>` : ''}
       ${navigator.onLine ? '' : '<div class="alert warn">ออฟไลน์อยู่ — ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อเข้าสู่ระบบครั้งแรก</div>'}
       <form id="lf">
         <label>ชื่อผู้ใช้<input name="username" autocomplete="username" autocapitalize="off" value="${esc(last)}" required ${last ? '' : 'autofocus'}></label>
-        <input type="password" name="pin" id="pin" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN" aria-label="PIN" style="text-align:center;letter-spacing:6px;font-size:1.3rem" ${last ? 'autofocus' : ''}>
+        <input type="password" name="pin" id="pin" class="pin-input" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="• • • •" aria-label="PIN" ${last ? 'autofocus' : ''}>
         <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" class="btn" data-k="${n}">${n}</button>`).join('')}
-          <button type="button" class="btn" data-k="c">ลบ</button><button type="button" class="btn" data-k="0">0</button><button class="btn primary" id="lbtn">เข้า</button></div>
+          <button type="button" class="btn ghost" data-k="c">ลบ</button><button type="button" class="btn" data-k="0">0</button><button class="btn primary" id="lbtn">เข้า</button></div>
       </form>
     </div>
-  </div>`;
+    <p class="center mute small" style="margin-top:16px">ระบบขายหน้าร้าน · ใช้งานออฟไลน์ได้</p>
+  </div></div>`;
   const f = $('#lf'), pin = $('#pin');
   $$('[data-k]', f).forEach(b => b.onclick = () => { pin.value = b.dataset.k === 'c' ? pin.value.slice(0, -1) : (pin.value + b.dataset.k).slice(0, 8); });
   f.onsubmit = async e => {
@@ -167,15 +192,33 @@ function navItems() {
   if (can('owner')) L.push(['audit', 'Log']);
   return L;
 }
+const TAB_MAIN = ['sell', 'tables', 'queue', 'bills', 'shift'];
 function layout() {
+  const u = App.user;
   $('#app').innerHTML = `
-  <header class="top">
-    <div class="brand">${esc(App.settings.shop_name)} <small>· ${esc(App.user.name)}</small></div>
-    <span class="net" id="net" title="กดเพื่อ sync ตอนนี้">ออนไลน์</span>
-    <button class="btn sm" id="logout" title="ออกจากระบบ">ออก</button>
-  </header>
-  <nav class="nav" id="nav"></nav>
-  <main id="main"></main>`;
+  <div class="shell">
+    <aside class="side" id="side">
+      <div class="logo-row"><img src="icons/icon-192.png" alt=""><div><b>ขายคล่อง</b><small>${esc(App.settings.shop_name)}</small></div></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="me"><div class="avatar">${esc((u.name || '?').trim().replace(/^[เแโใไ]/, '').charAt(0))}</div>
+        <div class="who"><b>${esc(u.name)}</b><span>${ROLE_TH[u.role]}</span></div>
+        <button class="btn ghost sm" id="logout" title="ออกจากระบบ" aria-label="ออกจากระบบ">${icon('logout')}</button></div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+    <header class="top">
+      <button class="btn ghost menu-btn" id="menu" aria-label="เมนู">${icon('menu')}</button>
+      <div class="brand">${esc(App.settings.shop_name)}<small>${esc(u.name)} · ${ROLE_TH[u.role]}</small></div>
+      <span class="net" id="net" title="กดเพื่อ sync ตอนนี้">ออนไลน์</span>
+    </header>
+    <main id="main"></main>
+    <nav class="tabbar" id="tabbar"></nav>
+  </div>`;
+  const side = $('#side'), scrim = $('#scrim');
+  const toggle = open => { side.classList.toggle('open', open); scrim.hidden = !open; };
+  $('#menu').onclick = () => toggle(true);
+  scrim.onclick = () => toggle(false);
+  $('#nav').addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });
+  App.openMenu = () => toggle(true);
   $('#logout').onclick = logout;
   $('#net').onclick = async () => { const r = await Store.sync(); if (r.error) toast(r.error.message, 'err'); else toast(r.sent ? `ส่งบิลขึ้น server แล้ว ${r.sent} บิล` : 'ไม่มีบิลค้างส่ง', 'ok'); };
   renderNav();
@@ -183,7 +226,16 @@ function layout() {
 }
 function renderNav() {
   const cur = (location.hash.slice(2) || 'sell').split('?')[0];
-  $('#nav').innerHTML = navItems().map(([k, t]) => `<a href="#/${k}" class="${k === cur ? 'on' : ''}" data-k="${k}">${t}${k === 'tables' && App.newOrders ? `<span class="dot">${App.newOrders}</span>` : ''}</a>`).join('');
+  const items = navItems();
+  const dot = k => k === 'tables' && App.newOrders ? `<span class="dot">${App.newOrders}</span>` : '';
+  $('#nav').innerHTML = items.map(([k, t]) => `<a href="#/${k}" class="${k === cur ? 'on' : ''}" data-k="${k}">${icon(k)}<span>${t}</span>${dot(k)}</a>`).join('');
+  const tabs = items.filter(([k]) => TAB_MAIN.includes(k)).slice(0, 4);
+  const tb = $('#tabbar');
+  if (tb) {
+    tb.innerHTML = tabs.map(([k, t]) => `<a href="#/${k}" class="${k === cur ? 'on' : ''}">${icon(k)}<span>${t}</span>${dot(k)}</a>`).join('')
+      + `<button type="button" id="tbmore">${icon('more')}<span>เมนู</span></button>`;
+    $('#tbmore').onclick = () => App.openMenu?.();
+  }
 }
 async function updateNet() {
   const el = $('#net');
@@ -191,6 +243,7 @@ async function updateNet() {
   const n = await Store.pendingCount();
   const on = isOnline();
   el.classList.toggle('off', !on);
+  el.classList.toggle('pending', on && n > 0);
   el.textContent = (on ? 'ออนไลน์' : 'ออฟไลน์') + (n ? ` · รอส่ง ${n} บิล` : '');
 }
 function route() {
@@ -229,9 +282,9 @@ function viewSell(main) {
   ${shiftWarn}
   <div class="sell" id="sell">
     <section>
-      <div class="tools">
-        <input id="q" type="search" placeholder="ค้นหาสินค้า หรือยิงบาร์โค้ด" autocomplete="off" value="${esc(App.q)}">
-        <button class="btn" id="cam" title="สแกนบาร์โค้ดด้วยกล้อง">📷</button>
+      <div class="searchbar">
+        <div class="field">${icon('search')}<input id="q" type="search" placeholder="ค้นหาสินค้า หรือยิงบาร์โค้ด" autocomplete="off" value="${esc(App.q)}"></div>
+        <button class="btn" id="cam" title="สแกนบาร์โค้ดด้วยกล้อง" aria-label="สแกนบาร์โค้ดด้วยกล้อง">${icon('scan')}</button>
       </div>
       <div class="chips" id="cats"></div>
       <div class="products" id="prods"></div>
@@ -271,8 +324,8 @@ function renderProducts() {
   box.innerHTML = list.length ? list.map(p => {
     const track = +p.track_stock, st = +p.stock;
     const badge = track ? `<span class="badge s ${st <= 0 ? 'r' : st <= +p.low_stock ? 'a' : ''}">${qtyFmt(st)}</span>` : (p.kind === 'service' ? '<span class="badge s b">บริการ</span>' : '');
-    return `<button class="prod ${track && st <= 0 ? 'out' : ''}" data-id="${p.id}" style="--c:${esc(p.color || '#16a34a')}">${badge}<span class="n">${esc(p.name)}</span><span class="p">฿${baht(p.price)}</span></button>`;
-  }).join('') : '<div class="empty">ไม่พบสินค้า</div>';
+    return `<button class="prod ${track && st <= 0 ? 'out' : ''}" data-id="${p.id}" style="--c:${esc(p.color || '#3b82f6')}">${badge}<span class="n">${esc(p.name)}</span><span class="p">฿${baht(p.price)}</span></button>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1">${icon('search')}ไม่พบสินค้า</div>`;
   $$('.prod', box).forEach(b => b.onclick = () => addToCart(App.products.find(p => String(p.id) === b.dataset.id)));
 }
 
@@ -302,16 +355,16 @@ function renderCart() {
   el.innerHTML = `
     <div class="head"><h3>ตะกร้า (${c.items.reduce((a, i) => a + i.qty, 0)})</h3>
       ${c.items.length ? '<button class="btn sm ghost red" id="clr">ล้าง</button>' : ''}
-      <button class="btn sm ghost" id="hide-cart" style="display:none">✕</button></div>
+      <button class="btn sm ghost" id="hide-cart" style="display:none" aria-label="ปิด">${icon('x')}</button></div>
     <div class="lines">${c.items.length ? c.items.map((it, i) => `
       <div class="ln">
         <div class="row"><span class="nm">${esc(it.name)}</span><span class="num">${baht(money(it.price * it.qty))}</span></div>
         <div class="row" style="margin-top:4px">
           <span class="qty"><button data-m="${i}">−</button><span>${qtyFmt(it.qty)}</span><button data-p="${i}">+</button></span>
           <span class="mute small grow">@ ${baht(it.price)}</span>
-          ${it.kind === 'service' ? `<select data-staff="${i}" style="width:auto;min-height:32px;padding:2px 6px;font-size:.85em"><option value="">— พนักงาน —</option>${services.map(s => `<option value="${s.id}" ${String(s.id) === String(it.staff_id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+          ${it.kind === 'service' ? `<select data-staff="${i}"><option value="">— พนักงาน —</option>${services.map(s => `<option value="${s.id}" ${String(s.id) === String(it.staff_id) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
         </div>
-      </div>`).join('') : '<div class="empty">ยังไม่มีสินค้าในตะกร้า<br><span class="small">แตะสินค้าหรือยิงบาร์โค้ดเพื่อเพิ่ม</span></div>'}
+      </div>`).join('') : `<div class="empty">${icon('cart')}ยังไม่มีสินค้าในตะกร้า<br><span class="small">แตะสินค้าหรือยิงบาร์โค้ดเพื่อเพิ่ม</span></div>`}
     </div>
     <div class="foot">
       <div class="sum"><span>รวม</span><span class="num">${baht(t.subtotal)}</span></div>
@@ -321,7 +374,7 @@ function renderCart() {
       <button class="btn primary lg block" id="pay" ${c.items.length ? '' : 'disabled'} style="margin-top:8px">ชำระเงิน</button>
     </div>`;
   const fab = $('#fab');
-  if (fab) { fab.hidden = !c.items.length; fab.textContent = `ดูตะกร้า (${qtyFmt(c.items.reduce((a, i) => a + i.qty, 0))}) · ฿${baht(t.total)}`; }
+  if (fab) { fab.hidden = !c.items.length; fab.innerHTML = `<span class="row">${icon('cart')} ตะกร้า ${qtyFmt(c.items.reduce((a, i) => a + i.qty, 0))} ชิ้น</span><span>฿${baht(t.total)}</span>`; }
   if (matchMedia('(max-width: 899px)').matches) $('#hide-cart', el).style.display = '';
   $('#hide-cart', el).onclick = () => $('#sell').classList.remove('show-cart');
   $$('[data-m]', el).forEach(b => b.onclick = () => { const it = c.items[b.dataset.m]; it.qty -= 1; if (it.qty <= 0) c.items.splice(b.dataset.m, 1); saveCart(); renderCart(); });
@@ -405,12 +458,12 @@ function openPay(order, onDone) {
 
   function slipSection(amount) {
     const enabled = S.slip_enabled === '1';
-    return `<div class="card" style="margin-top:10px;background:var(--g0)">
+    return `<div class="card tint" style="margin-top:12px">
       <h3>ตรวจสลิป (${baht(amount)} บาท)</h3>
       ${!enabled ? '<div class="alert info small">ยังไม่ได้ตั้งค่าระบบตรวจสลิปอัตโนมัติ — ให้ตรวจยอดและชื่อผู้รับด้วยตา</div>'
         : !isOnline() ? '<div class="alert warn small">ออฟไลน์อยู่ ตรวจสลิปอัตโนมัติไม่ได้ — ให้ตรวจด้วยตา</div>'
-        : `<div class="row"><label class="btn soft grow" style="color:var(--g8)">📎 เลือก/ถ่ายรูปสลิป<input type="file" accept="image/*" id="slipf" hidden></label>
-             <button class="btn" id="slipcam">📷 สแกน QR สลิป</button></div>`}
+        : `<div class="row"><label class="upload grow">${icon('upload')} เลือก/ถ่ายรูปสลิป<input type="file" accept="image/*" id="slipf" hidden></label>
+             <button class="btn" id="slipcam">${icon('scan')} สแกน QR</button></div>`}
       <div id="slipres"></div>
       <button class="btn block" id="eyeok" style="margin-top:8px">ยืนยันรับเงิน (ตรวจด้วยตา)</button>
     </div>`;
@@ -629,7 +682,7 @@ function showReceipt(s, opts = {}) {
     ${s.status === 'paid' && s.pay_method !== 'cash' && s.pay_method !== 'card' && !+s.slip_verified ? '<div class="alert info small">ชำระด้วยการโอน — ยังไม่ได้ตรวจสลิปด้วยระบบ (ตรวจด้วยตา)</div>' : ''}
     <div class="receipt-wrap">${receiptHTML(s)}</div>
     <div class="grid2" style="margin-top:10px">
-      <button class="btn primary" id="rp">🖨 พิมพ์ใบเสร็จ</button>
+      <button class="btn primary" id="rp">${icon('printer')} พิมพ์ใบเสร็จ</button>
       ${opts.fromServer ? '' : '<button class="btn" data-close>ขายต่อ</button>'}
       ${opts.actions || ''}
     </div>`, { wide: false });
