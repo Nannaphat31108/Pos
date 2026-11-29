@@ -1,0 +1,11 @@
+config.php
+.env
+.env.*
+data/*
+!data/.htaccess
+!data/.gitkeep
+*.sqlite
+*.sqlite-*
+vendor/
+node_modules/
+tests/out/

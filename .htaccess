@@ -1,0 +1,16 @@
+# ป้องกันการเข้าถึงไฟล์ภายใน
+<FilesMatch "^(config\.php|schema\.sql|README\.md)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 ^.*/(cron|data|api/lib)/
+
+# PWA: ให้ service worker และ manifest ไม่ถูก cache ค้าง
+<FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+AddType application/manifest+json .webmanifest
+
+# ส่ง Authorization header ไปให้ PHP (บาง hosting ตัดทิ้ง)
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
