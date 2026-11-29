@@ -49,6 +49,13 @@ function db_connect(array $c): PDO
         $dsn = "pgsql:host={$p['host']};port=" . ($p['port'] ?? 5432) . ";dbname={$p['name']};sslmode=" . ($p['sslmode'] ?? 'prefer');
         $pdo = new PDO($dsn, $p['user'], $p['pass']);
         $pdo->exec("SET TIME ZONE 'Asia/Bangkok'");
+        // DB_SCHEMA: แยกตารางไว้ใน schema ของตัวเอง เมื่อใช้ฐานข้อมูลร่วมกับโปรเจกต์อื่น
+        $schema = $p['schema'] ?? (getenv('DB_SCHEMA') ?: '');
+        if ($schema !== '' && $schema !== 'public') {
+            if (!preg_match('/^[a-z_][a-z0-9_]{0,62}$/', $schema)) throw new RuntimeException('DB_SCHEMA ต้องเป็น a-z, 0-9, _');
+            $pdo->exec("CREATE SCHEMA IF NOT EXISTS $schema");
+            $pdo->exec("SET search_path TO $schema");
+        }
     } elseif ($driver === 'mysql') {
         $dsn = "mysql:host={$c['mysql']['host']};port=" . ($c['mysql']['port'] ?? 3306) . ";dbname={$c['mysql']['name']};charset=utf8mb4";
         $pdo = new PDO($dsn, $c['mysql']['user'], $c['mysql']['pass']);

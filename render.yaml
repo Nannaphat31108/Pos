@@ -1,5 +1,8 @@
 # Render Blueprint — กด "New > Blueprint" แล้วเลือก repo นี้
-# สร้าง: web service (Docker) + Render Postgres + cron ส่งสรุปยอดเข้า LINE ทุกคืน
+# ใช้ฐานข้อมูล Postgres ที่มีอยู่แล้ว (แผนฟรีมีได้ 1 ตัวต่อ workspace):
+#   DATABASE_URL = External Database URL ของฐานข้อมูลนั้น (หน้า Database > Connect)
+#   ตารางของ POS จะอยู่ใน schema "khaiklong" แยกจากตารางของโปรเจกต์อื่น
+# สรุปยอดรายวันเข้า LINE: กดปุ่ม "ส่งสรุปเข้า LINE ตอนนี้" ในหน้ารายงาน (Cron Job ของ Render ไม่มีแผนฟรี)
 services:
   - type: web
     name: khaiklong-pos
@@ -8,13 +11,13 @@ services:
     healthCheckPath: /manifest.webmanifest
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: khaiklong-db
-          property: connectionString
+        sync: false          # วาง External Database URL (postgresql://...)
+      - key: DB_SCHEMA
+        value: khaiklong
       - key: OWNER_USERNAME
         value: owner
       - key: OWNER_PIN
-        sync: false          # กรอกเองตอนสร้าง (ตัวเลข 4-8 หลัก)
+        sync: false          # ตัวเลข 4-8 หลัก
       - key: SHOP_NAME
         value: ร้านของฉัน
       - key: BUSINESS_TYPE
@@ -27,26 +30,3 @@ services:
         sync: false
       - key: LINE_TO
         sync: false
-
-  # Cron Job ไม่มีแผนฟรี (คิดค่าใช้จ่ายตามเวลาที่รัน) — ลบส่วนนี้ออกได้ แล้วกดปุ่ม "ส่งสรุปตอนนี้" ในแอปแทน
-  - type: cron
-    name: khaiklong-daily-summary
-    runtime: docker
-    plan: starter
-    schedule: "0 15 * * *"   # 22:00 น. เวลาไทย (UTC+7)
-    dockerCommand: php /var/www/html/cron/daily_summary.php
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: khaiklong-db
-          property: connectionString
-      - key: LINE_CHANNEL_ACCESS_TOKEN
-        sync: false
-      - key: LINE_TO
-        sync: false
-
-databases:
-  - name: khaiklong-db
-    plan: free
-    databaseName: khaiklong
-    user: khaiklong

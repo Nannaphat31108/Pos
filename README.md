@@ -51,19 +51,24 @@ php -S 127.0.0.1:8080
 ## Deploy บน Render
 
 1. push repo นี้ขึ้น GitHub
-2. ที่ Render เลือก **New → Blueprint** แล้วเลือก repo — Render จะอ่าน `render.yaml` และสร้าง
-   - web service `khaiklong-pos` (Docker: php:8.3-apache + pdo_pgsql + pdo_sqlite + zip + curl)
-   - ฐานข้อมูล Render Postgres `khaiklong-db` (ผูก `DATABASE_URL` ให้อัตโนมัติ)
-   - cron job ส่งสรุปเข้า LINE ทุกวัน 22:00 น. (ไม่บังคับ ดูหัวข้อข้อจำกัด)
-3. กรอกค่าที่ Render ถาม: `OWNER_PIN` (ตัวเลข 4-8 หลัก) และถ้ามี `EASYSLIP_API_KEY`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_TO`
-4. ตอน container เริ่ม `docker/entrypoint.sh` จะรัน `bin/migrate.php` → สร้างตารางถ้ายังไม่มี และสร้างบัญชีเจ้าของจาก `OWNER_USERNAME` / `OWNER_PIN`
-5. เปิด URL ของ service แล้วเข้าสู่ระบบ จากนั้นกด "ติดตั้งแอป" / "เพิ่มลงหน้าจอหลัก" ในเบราว์เซอร์
+2. เตรียมฐานข้อมูล Render Postgres (แผนฟรีมีได้ 1 ตัวต่อ workspace จะใช้ตัวที่มีอยู่แล้วร่วมกับโปรเจกต์อื่นก็ได้)
+   แล้วคัดลอก **External Database URL** จากหน้า Database → Connect
+3. ที่ Render เลือก **New → Blueprint** แล้วเลือก repo และ branch — Render จะอ่าน `render.yaml` และสร้าง web service `khaiklong-pos`
+   (Docker: php:8.3-apache + pdo_pgsql + pdo_sqlite + zip + curl)
+4. กรอกค่าที่ Render ถาม: `DATABASE_URL` (URL จากข้อ 2), `OWNER_PIN` (ตัวเลข 4-8 หลัก)
+   และถ้ามี `EASYSLIP_API_KEY`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_TO` (เว้นว่างแล้วไปตั้งในหน้าตั้งค่าของแอปทีหลังได้)
+5. ตอน container เริ่ม `docker/entrypoint.sh` จะรัน `bin/migrate.php` → สร้างตารางใน schema `khaiklong` (ตาม `DB_SCHEMA`)
+   แยกจากตารางของโปรเจกต์อื่นใน `public` แล้วสร้างบัญชีเจ้าของจาก `OWNER_USERNAME` / `OWNER_PIN`
+6. เปิด URL ของ service แล้วเข้าสู่ระบบ จากนั้นกด "ติดตั้งแอป" / "เพิ่มลงหน้าจอหลัก" ในเบราว์เซอร์
+
+ถ้าใช้ฐานข้อมูลของตัวเองที่สร้างใหม่ จะใช้ Internal Database URL แทนได้ (เร็วกว่า แต่ต้องอยู่ region เดียวกับ web service)
 
 ตัวแปร environment ที่ใช้ได้
 
 | ตัวแปร | ความหมาย |
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
+| `DB_SCHEMA` | schema ที่เก็บตาราง (ค่าใน render.yaml คือ `khaiklong`) ใช้แยกตารางเมื่อใช้ฐานข้อมูลร่วมกับโปรเจกต์อื่น |
 | `OWNER_USERNAME`, `OWNER_PIN`, `OWNER_NAME` | บัญชีเจ้าของที่สร้างครั้งแรก |
 | `SHOP_NAME`, `BUSINESS_TYPE`, `SEED_DEMO=1` | ใช้ตอนสร้างครั้งแรกเท่านั้น |
 | `EASYSLIP_API_KEY` | API key EasySlip (ถ้าตั้งไว้ไม่ต้องกรอกในหน้าตั้งค่า) |
@@ -75,7 +80,9 @@ php -S 127.0.0.1:8080
 - **web service หลับ** เมื่อไม่มีคนใช้ประมาณ 15 นาที ครั้งแรกที่เปิดจะรอ ~1 นาที ระหว่างนั้นแอปที่ติดตั้งแล้วยังขายได้ (บิลรอใน outbox แล้ว sync เมื่อ server ตื่น)
 - **Render Postgres ฟรีมีวันหมดอายุ** (30 วันหลังสร้าง) ต้องอัปเกรดหรือ export ข้อมูลออกก่อนหมดอายุ ไม่งั้นข้อมูลหาย
 - ดิสก์ของ web service ไม่ถาวร ห้ามใช้ SQLite บน Render (ต้องใช้ Postgres)
-- **Cron Job ไม่มีแผนฟรี** ถ้าไม่อยากเสียเงิน ให้ลบส่วน `cron` ออกจาก `render.yaml` แล้วกดปุ่ม **"ส่งสรุปเข้า LINE ตอนนี้"** ในหน้ารายงาน หรือใช้บริการ cron ภายนอก
+- **Postgres ฟรีมีได้ 1 ตัวต่อ workspace** — render.yaml จึงไม่สร้างฐานข้อมูลเอง ให้ใส่ `DATABASE_URL` ของตัวที่มีอยู่
+- **Cron Job ไม่มีแผนฟรี** render.yaml จึงไม่มี cron ให้กดปุ่ม **"ส่งสรุปเข้า LINE ตอนนี้"** ในหน้ารายงาน
+  หรือตั้ง cron ภายนอกให้รัน `php cron/daily_summary.php` (เช่นใน Render Cron Job แบบเสียเงิน)
 
 ## ตั้งค่า EasySlip (ตรวจสลิป)
 
