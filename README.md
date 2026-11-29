@@ -20,7 +20,7 @@
 index.html, order.html      หน้าแอป POS และหน้าลูกค้าสั่งอาหาร
 receipt.php                 ใบเสร็จออนไลน์ receipt.php?u=<uuid>
 install.php                 ติดตั้งผ่านเว็บหรือ CLI
-sw.js, manifest.webmanifest PWA (แคชหน้าแอปไว้ใช้ออฟไลน์)
+sw.js, manifest.webmanifest PWA (แคชหน้าแอปไว้ใช้ออฟไลน์) — ไอคอนอยู่ที่ assets/icons/ (ห้ามใช้ /icons/ เพราะ Apache จองไว้)
 assets/  app.js (แกน+ขาย+ชำระเงิน+ใบเสร็จ), views.js (หน้าอื่น ๆ), store.js (API + IndexedDB + sync),
          qr.js (QR + PromptPay), order.js, app.css
 api/     index.php (ทุก endpoint), bootstrap.php (DB, auth, VAT), schema.sql, migrations/, lib/ (slip, line, xlsx, migrate)

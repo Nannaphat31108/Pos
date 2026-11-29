@@ -1,9 +1,9 @@
 /* ขายคล่อง POS service worker — แคชหน้าแอปให้เปิดได้ตอนออฟไลน์ (ข้อมูลบิลเก็บใน IndexedDB โดย store.js) */
-const VERSION = 'kk-v2';
+const VERSION = 'kk-v3';
 const SHELL = [
   './', 'index.html', 'order.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/qr.js', 'assets/store.js', 'assets/app.js', 'assets/views.js', 'assets/order.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
+  'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png',
 ];
 
 self.addEventListener('install', e => {

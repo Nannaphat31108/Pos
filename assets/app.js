@@ -146,7 +146,7 @@ function showLogin(msg) {
   $('#app').innerHTML = `
   <div class="login-wrap"><div class="login">
     <div class="card">
-      <img src="icons/icon-192.png" class="logo" alt="">
+      <img src="assets/icons/icon-192.png" class="logo" alt="">
       <h1>ขายคล่อง POS</h1>
       <p class="sub">เข้าสู่ระบบด้วยชื่อผู้ใช้และ PIN</p>
       ${msg ? `<div class="alert err">${esc(msg)}</div>` : ''}
@@ -198,7 +198,7 @@ function layout() {
   $('#app').innerHTML = `
   <div class="shell">
     <aside class="side" id="side">
-      <div class="logo-row"><img src="icons/icon-192.png" alt=""><div><b>ขายคล่อง</b><small>${esc(App.settings.shop_name)}</small></div></div>
+      <div class="logo-row"><img src="assets/icons/icon-192.png" alt=""><div><b>ขายคล่อง</b><small>${esc(App.settings.shop_name)}</small></div></div>
       <nav class="nav" id="nav"></nav>
       <div class="me"><div class="avatar">${esc((u.name || '?').trim().replace(/^[เแโใไ]/, '').charAt(0))}</div>
         <div class="who"><b>${esc(u.name)}</b><span>${ROLE_TH[u.role]}</span></div>
