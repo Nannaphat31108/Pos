@@ -1,0 +1,12 @@
+/** ดาวน์โหลดไฟล์จากข้อความ (ใช้กับ .ics) */
+export function downloadText(filename: string, data: string, type: string) {
+  const blob = new Blob([data], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

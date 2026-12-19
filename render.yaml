@@ -30,3 +30,48 @@ services:
         sync: false
       - key: LINE_TO
         sync: false
+
+  # ---------------------------------------------------------------------
+  # แอป "ชีวิตฉัน" (โฟลเดอร์ chiwit-chan/) — เว็บแยกอีกตัว อยู่ใน repo เดียวกัน
+  # Static Site ฟรี: build React/Vite แล้วเสิร์ฟไฟล์ ส่วน backend อยู่ที่ Supabase
+  # build ใหม่เฉพาะเมื่อไฟล์ใน chiwit-chan/ เปลี่ยน (แก้ POS จะไม่ทำให้เว็บนี้ build ใหม่ และกลับกัน)
+  # ---------------------------------------------------------------------
+  - type: web
+    name: chiwit-chan
+    runtime: static
+    buildCommand: cd chiwit-chan/web && npm ci && npm run build
+    staticPublishPath: chiwit-chan/web/dist
+    buildFilter:
+      paths:
+        - chiwit-chan/**
+    routes:
+      - type: rewrite        # SPA: ทุก path ที่ไม่ใช่ไฟล์จริงให้ไปที่ index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_SUPABASE_URL
+        sync: false          # Supabase → Project Settings → API → Project URL
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false          # anon / publishable key (สาธารณะได้ ปลอดภัยด้วย RLS)
+      - key: VITE_SERVICE_OWNER
+        sync: false          # ชื่อผู้ให้บริการ (หน้านโยบายความเป็นส่วนตัว)
+      - key: VITE_PRIVACY_CONTACT
+        sync: false          # อีเมลติดต่อเรื่องข้อมูลส่วนบุคคล
