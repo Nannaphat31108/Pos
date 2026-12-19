@@ -11,3 +11,4 @@ supabase/.temp
 supabase/functions/.env
 deno.lock
 .vercel
+*.tsbuildinfo
